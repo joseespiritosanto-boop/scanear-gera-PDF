@@ -26,8 +26,8 @@ input{width:100%;padding:13px;border:1px solid #d0d5dd;border-radius:10px;font-s
 </head>
 <body>
 <header>
- <b>NF-e | Leitor de QR Code e Código de Barras</b>
- <div style="font-size:12px;margin-top:4px;opacity:.9">Leia o código impresso na DANFE usando a câmera traseira</div>
+ <b>NF-e | Leitor de QR Code da DANFE</b>
+ <div style="font-size:12px;margin-top:4px;opacity:.9">Leitura dedicada ao QR Code quadrado impresso na nota</div>
 </header>
 <main><div class="card">
  <video id="video" muted playsinline autoplay></video>
@@ -44,7 +44,7 @@ input{width:100%;padding:13px;border:1px solid #d0d5dd;border-radius:10px;font-s
  <div class="note">Mantenha o código iluminado, sem reflexos e dentro do enquadramento. Tente aproximar ou afastar lentamente o celular para focar.</div>
 </div></main>
 <script type="module">
-import { BrowserMultiFormatReader } from "https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/+esm";
+import { BrowserQRCodeReader } from "https://cdn.jsdelivr.net/npm/@zxing/browser@0.1.5/+esm";
 
 const $ = id => document.getElementById(id);
 const returnUrl = new URLSearchParams(location.search).get("return");
@@ -110,7 +110,7 @@ async function startCamera() {
     completed = false;
     lastMessage = "";
     showStatus("Solicitando acesso à câmera...");
-    reader = new BrowserMultiFormatReader();
+    reader = new BrowserQRCodeReader();
 
     // Sem lista manual de formatos: o leitor multiformato usa os formatos
     // suportados pela própria versão da biblioteca, evitando enum incompatível.
@@ -119,8 +119,8 @@ async function startCamera() {
         audio: false,
         video: {
           facingMode: { ideal: "environment" },
-          width: { ideal: 1920 },
-          height: { ideal: 1080 }
+          width: { ideal: 1280 },
+          height: { ideal: 720 }
         }
       },
       $("video"),
@@ -135,12 +135,14 @@ async function startCamera() {
             returnKey(key);
           } else if (raw !== lastMessage) {
             lastMessage = raw;
-            showStatus("Código reconhecido, mas não contém 44 dígitos consecutivos. Aponte para o QR Code/chave de acesso da NF-e.");
+            showStatus("QR Code detectado, mas não encontrei a chave de 44 dígitos. Verifique se é o QR Code da DANFE.");
           }
+        } else if (error && error.name !== "NotFoundException" && error.name !== "ChecksumException" && error.name !== "FormatException") {
+          showStatus("Leitor ativo. Ajuste a distância e mantenha o QR Code inteiro dentro da imagem.");
         }
       }
     );
-    showStatus("Câmera ativa. Enquadre o QR Code ou o código de barras da chave NF-e.");
+    showStatus("Câmera ativa e leitor de QR Code ligado. Enquadre o QR Code quadrado da DANFE, inteiro, sem cortar as bordas.");
   } catch(e) {
     stopCamera();
     $("manual").style.display = "block";
